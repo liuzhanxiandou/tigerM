@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🚂 水果火车老虎机</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; background:#070b16; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:#fff; overflow:hidden; }
+  #wrap{ position:relative; margin:0 auto; background:#070b16; overflow:hidden; }
+  body.landscape #wrap{ width:min(100vw, 177.78vh); height:min(56.25vw,100vh); }
+  body.portrait  #wrap{ width:min(100vw, 56.25vh);  height:min(177.78vw,100vh); }
+  #cv{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .overlay{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(6,10,22,.94); z-index:30; }
+  .hidden{ display:none !important; }
+  .panel{ width:min(92%,520px); background:#131a2e; border:1px solid #2a3a5e; border-radius:14px; padding:22px; max-height:92%; overflow-y:auto; }
+  .panel h2{ font-size:20px; margin-bottom:14px; text-align:center; }
+  .row{ display:flex; gap:10px; margin-bottom:12px; }
+  .row input, .row select{ flex:1; padding:11px; border-radius:9px; border:1px solid #2a3a5e; background:#0c1322; color:#fff; font-size:15px; }
+  .btn{ padding:11px 16px; border:none; border-radius:9px; background:linear-gradient(180deg,#ffb347,#ff8c1a); color:#1a1205; font-weight:700; font-size:15px; cursor:pointer; }
+  .btn.sec{ background:#26344f; color:#cfe; }
+  .btn:active{ transform:translateY(1px); }
+  .hint{ font-size:12px; color:#8aa; text-align:center; margin-top:8px; line-height:1.5; }
+  .tabs{ display:flex; gap:8px; margin-bottom:14px; }
+  .tab{ flex:1; padding:9px; text-align:center; border-radius:8px; background:#1b2540; cursor:pointer; font-size:13px; }
+  .tab.active{ background:#ff8c1a; color:#1a1205; font-weight:700; }
+  /* betbar */
+  #betbar{ position:absolute; left:0; right:0; bottom:0; background:linear-gradient(180deg,rgba(7,11,22,0),#070b16 26%); z-index:10; display:flex; flex-direction:column; padding:4px 8px 6px; }
+  #betbar.landscape{ height:24%; }
+  #betbar.portrait{ height:44%; }
+  #betcells{ display:flex; gap:4px; flex:1; padding-bottom:2px; }
+  #betcells.landscape{ flex-wrap:nowrap; overflow-x:auto; }
+  #betcells.portrait{ flex-wrap:wrap; overflow-y:auto; align-content:flex-start; }
+  #betcells.portrait .betcell{ flex:1 0 22%; width:auto; }
+  .betcell{ flex:1 0 auto; width:76px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; background:#121a2e; border:1px solid #25344f; border-radius:9px; padding:3px 2px; }
+  .betcell .em{ font-size:21px; line-height:1; margin-top:1px; }
+  .betcell .nm{ font-size:9px; color:#9fb; margin:1px 0 1px; white-space:nowrap; }
+  .betcell .ml{ font-size:10px; color:#ffd34d; margin:0 0 2px; font-weight:700; }
+  .betcell input{ width:100%; padding:5px 2px; text-align:center; border-radius:6px; border:1px solid #25344f; background:#0a1020; color:#fff; font-size:13px; }
+  #betctrl{ display:flex; gap:8px; align-items:center; margin-top:5px; flex-wrap:wrap; flex-shrink:0; }
+  #betctrl .info{ font-size:13px; color:#cfe; white-space:nowrap; }
+  #betctrl .spacer{ flex:1; }
+  #betctrl .btn{ padding:9px 14px; font-size:14px; }
+  #betctrl .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .admin-grid{ max-height:56vh; overflow-y:auto; padding-right:4px; }
+  .lrow{ display:grid; grid-template-columns:56px 1fr 64px 74px; gap:6px; align-items:center; margin-bottom:6px; font-size:12px; }
+  .lrow span{ color:#9fb; }
+  .lrow .lm{ color:#ffd34d; font-weight:700; }
+  .lrow input, .lrow select{ padding:6px 4px; border-radius:6px; border:1px solid #2a3a5e; background:#0c1322; color:#fff; font-size:12px; width:100%; }
+  #toast{ position:absolute; left:50%; top:14%; transform:translateX(-50%); background:rgba(20,28,48,.95); border:1px solid #3a4f7e; padding:10px 20px; border-radius:30px; font-size:16px; font-weight:700; z-index:50; opacity:0; transition:opacity .25s; pointer-events:none; }
+  #toast.show{ opacity:1; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv" width="1280" height="720"></canvas>
+
+  <!-- AUTH -->
+  <div id="auth" class="overlay">
+    <div class="panel">
+      <h2>🚂 水果火车老虎机</h2>
+      <div class="row"><input id="auUser" type="text" placeholder="用户名(游客注册)" autocomplete="off"></div>
+      <div class="row"><input id="auPass" type="password" placeholder="密码" autocomplete="off"></div>
+      <div class="row">
+        <button class="btn" id="btnLogin" style="flex:1">登录</button>
+        <button class="btn sec" id="btnReg" style="flex:1">注册</button>
+      </div>
+      <div class="row"><button class="btn sec" id="btnAdmin" style="flex:1">管理员登录</button></div>
+      <div class="hint">游客可注册账号并押分游玩；管理员(admin / admin123)可调节倍率、每灯概率与显示图标。</div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="admin" class="overlay hidden"></div>
+
+  <!-- BET BAR -->
+  <div id="betbar" class="hidden">
+    <div id="betcells"></div>
+    <div id="betctrl">
+      <span class="info" id="betInfo">总押: 0　余额: 0</span>
+      <span class="spacer"></span>
+      <button class="btn sec" id="muteBtn" style="flex-shrink:0">🔊</button>
+      <button class="btn sec" id="adminBtn" style="flex-shrink:0; background:linear-gradient(180deg,#9b6bff,#7a3ff0); color:#fff;">⚙️ 管理</button>
+      <button class="btn sec" id="logoutBtn" style="flex-shrink:0">退出</button>
+      <button class="btn sec hidden" id="editBtn" style="flex-shrink:0">✏️ 改押注</button>
+      <button class="btn" id="startBtn" style="flex-shrink:0">🎰 开始</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+"use strict";
+/* ===================== 常量 ===================== */
+const CFG = { canvasWidth:1280, canvasHeight:720, rectCX:640, rectCY:300, rectHW:520, rectHH:190, rectPeri:0, lightPts:[], lightR:18, centerR:62, settleY:92, spinDurationMs:2600 };
+const REVEAL_INTERVAL = 110;
+const S = { AUTH:0, LOBBY:1, SPINNING:2, SETTLE:3, ADMIN:4 };
+
+const EMOJIS = [
+  {id:0, emoji:'🍒', name:'樱桃'},
+  {id:1, emoji:'🍋', name:'柠檬'},
+  {id:2, emoji:'🍊', name:'橙子'},
+  {id:3, emoji:'🍉', name:'西瓜'},
+  {id:4, emoji:'🍇', name:'葡萄'},
+  {id:5, emoji:'🍓', name:'草莓'},
+  {id:6, emoji:'🍑', name:'桃子'},
+  {id:7, emoji:'🍍', name:'菠萝'},
+  {id:8, emoji:'🥝', name:'猕猴桃'},
+  {id:9, emoji:'🥥', name:'椰子'},
+  {id:10, emoji:'🍌', name:'香蕉'},
+  {id:11, emoji:'🍈', name:'蜜瓜'},
+  {id:12, emoji:'7️⃣7️⃣', name:'双7'},
+  {id:13, emoji:'🔔', name:'铃铛'},
+  {id:14, emoji:'⭐⭐', name:'双星'},
+  {id:15, emoji:'🍀', name:'三元'},
+];
+const DEFAULT_ICON_MULT = [5,6,8,8,10,10,12,12,15,15,20,30,40,25,35,50];
+
+/* 长方形周长上按弧长取点 */
+function rectPointAt(d, cx, cy, hw, hh, peri){
+  d = ((d % peri) + peri) % peri;
+  const cs=[{x:cx-hw,y:cy-hh},{x:cx+hw,y:cy-hh},{x:cx+hw,y:cy+hh},{x:cx-hw,y:cy+hh}];
+  const edges=[[cs[0],cs[1]],[cs[1],cs[2]],[cs[2],cs[3]],[cs[3],cs[0]]];
+  let acc=0;
+  for(const [a,b] of edges){
+    const len=Math.hypot(b.x-a.x,b.y-a.y);
+    if(d<=acc+len){ const t=(d-acc)/len; return {x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t}; }
+    acc+=len;
+  }
+  return cs[0];
+}
+function rectPoints(n, cx, cy, hw, hh){
+  const peri = 2*(2*hw + 2*hh);
+  const step = peri / n;
+  const pts=[];
+  for(let i=0;i<n;i++){ pts.push(rectPointAt(i*step + step/2, cx, cy, hw, hh, peri)); }
+  return { pts, peri };
+}
+function iconMult(id){ return cfg.iconMult[id] || 1; }
+
+/* ===================== 存储 ===================== */
+const LS = {
+  get(k, def){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):def; }catch(e){ return def; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ===================== 配置 / 账号 ===================== */
+function defaultLights(){
+  const arr = [];
+  for(let i=0;i<36;i++){ arr.push({ iconId: i % EMOJIS.length, winProb:1 }); }
+  return arr;
+}
+const CFG_DEFAULT = { jackpotChance:0.06, jackpotBonusMult:5, startingBalance:1000, adminPass:'admin123', iconMult:DEFAULT_ICON_MULT.slice(), lights:defaultLights() };
+let cfg = Object.assign({}, CFG_DEFAULT, LS.get('slot_cfg_v3', {}));
+if(!cfg.lights || cfg.lights.length !== 36) cfg.lights = defaultLights();
+cfg.lights.forEach(l=>{ if('mult' in l) delete l.mult; if(typeof l.iconId!=='number') l.iconId=0; if(typeof l.winProb!=='number') l.winProb=1; });
+if(!cfg.iconMult || cfg.iconMult.length !== EMOJIS.length) cfg.iconMult = DEFAULT_ICON_MULT.slice();
+cfg.jackpotChance = Math.min(1, Math.max(0, cfg.jackpotChance || 0.06));
+cfg.jackpotBonusMult = Math.max(0, cfg.jackpotBonusMult || 5);
+cfg.startingBalance = Math.max(0, cfg.startingBalance || 1000);
+cfg.adminPass = cfg.adminPass || 'admin123';
+
+let accounts = LS.get('slot_accounts_v3', {});
+let session = LS.get('slot_session_v3', null);
+let muted = LS.get('slot_muted_v3', false);
+
+/* ===================== 运行状态 ===================== */
+const g = {
+  state: S.AUTH, user:null, balance:0,
+  bets: LS.get('slot_lastbets_v3', EMOJIS.map(()=>0)),
+  litWinner: new Set(), centerLit:false, settled:false,
+  result:null, spinStart:0, revealSeq:[], revealIdx:0, revealTimer:0,
+  lastPayout:0, particles:[], prevState:S.LOBBY
+};
+
+/* ===================== 音频 ===================== */
+let actx = null;
+function ac(){ if(!actx){ try{ actx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} } return actx; }
+function beep(freq, dur, type, vol){
+  if(muted) return;
+  const c = ac(); if(!c) return;
+  const o = c.createOscillator(), gn = c.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq; gn.gain.value = vol || 0.2;
+  o.connect(gn); gn.connect(c.destination);
+  const t = c.currentTime; o.start(t);
+  gn.gain.exponentialRampToValueAtTime(0.0001, t + (dur||0.15)); o.stop(t + (dur||0.15));
+}
+function playSound(t){
+  if(t==='click') beep(420,0.08,'square',0.15);
+  else if(t==='tick') beep(880,0.05,'triangle',0.12);
+  else if(t==='win'){ beep(660,0.12,'sine',0.2); setTimeout(()=>beep(990,0.18,'sine',0.2),120); }
+  else if(t==='jackpot'){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,0.2,'sawtooth',0.18), i*90)); }
+}
+function speak(text){
+  if(muted) return;
+  try{ if(window.speechSynthesis){ const u = new SpeechSynthesisUtterance(text); u.lang='zh-CN'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } }catch(e){}
+}
+
+/* ===================== 工具函数 ===================== */
+function randInt(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function totalBetOf(bets){ return bets.reduce((a,b)=>a+(b||0), 0); }
+function weightedIndex(ws){
+  let s = ws.reduce((a,b)=>a+b,0); if(s<=0) return Math.floor(Math.random()*ws.length);
+  let r = Math.random()*s;
+  for(let i=0;i<ws.length;i++){ r-=ws[i]; if(r<=0) return i; }
+  return ws.length-1;
+}
+function pickNWeighted(ws, n){
+  const idx = [...Array(ws.length).keys()]; const w = [...ws]; const res = [];
+  for(let k=0;k<n && idx.length;k++){
+    let s = w.reduce((a,b)=>a+b,0); if(s<=0) break;
+    let r = Math.random()*s, pick=0;
+    for(let j=0;j<idx.length;j++){ r-=w[j]; if(r<=0){ pick=j; break; } }
+    res.push(idx[pick]); idx.splice(pick,1); w.splice(pick,1);
+  }
+  return res;
+}
+// 普通中奖：亮 1 盏灯；开火车大奖：亮 3-12 盏灯 + 中心大奖灯
+function pickWinners(isJackpot){
+  if(isJackpot){
+    const count = randInt(3, 12);
+    const winners = pickNWeighted(cfg.lights.map(l=>l.winProb), count);
+    return { winners, centerHit:true };
+  } else {
+    const idx = weightedIndex(cfg.lights.map(l=>l.winProb));
+    return { winners:[idx], centerHit:false };
+  }
+}
+function computePayout(winners, centerHit, bets){
+  let p = 0;
+  for(const i of winners){ const id = cfg.lights[i].iconId; p += (bets[id]||0) * iconMult(id); }
+  if(centerHit) p += totalBetOf(bets) * cfg.jackpotBonusMult;
+  return p;
+}
+
+/* ===================== DOM ===================== */
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const authEl = document.getElementById('auth');
+const adminEl = document.getElementById('admin');
+const betbarEl = document.getElementById('betbar');
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  if(!t) return; t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* ===================== 押注栏 ===================== */
+function buildBetBar(){
+  const wrap = document.getElementById('betcells');
+  wrap.innerHTML = '';
+  EMOJIS.forEach((e,i)=>{
+    const cell = document.createElement('div'); cell.className = 'betcell';
+    cell.innerHTML = `<div class="em">${e.emoji}</div><div class="nm">${e.name}</div><div class="ml">×${iconMult(e.id)}</div>`;
+    const inp = document.createElement('input');
+    inp.id = 'bet_'+i; inp.type = 'number'; inp.min = '0'; inp.setAttribute('inputmode','numeric'); inp.placeholder = '0';
+    inp.addEventListener('input', ()=>{
+      const v = parseInt(inp.value, 10);
+      g.bets[i] = (isFinite(v) && v>0) ? Math.min(v, 9999999) : 0;
+      LS.set('slot_lastbets_v3', g.bets);
+      renderBetCtrl();
+    });
+    cell.appendChild(inp);
+    wrap.appendChild(cell);
+  });
+}
+function readBetsFromInputs(){
+  EMOJIS.forEach((e,i)=>{
+    const inp = document.getElementById('bet_'+i);
+    const v = inp ? parseInt(inp.value,10) : 0;
+    g.bets[i] = (isFinite(v) && v>0) ? Math.min(v, 9999999) : 0;
+  });
+  LS.set('slot_lastbets_v3', g.bets);
+}
+function syncBetInputs(){
+  EMOJIS.forEach((e,i)=>{ const inp = document.getElementById('bet_'+i); if(inp) inp.value = g.bets[i]||0; });
+}
+function renderBetCtrl(){
+  const tb = totalBetOf(g.bets);
+  const startBtn = document.getElementById('startBtn');
+  const editBtn = document.getElementById('editBtn');
+  const adminBtn = document.getElementById('adminBtn');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const info = document.getElementById('betInfo');
+  const canStart = tb>0 && g.balance>=tb && !!g.user;
+  if(g.state===S.LOBBY){
+    startBtn.textContent='🎰 开始'; startBtn.disabled=!canStart; startBtn.hidden=false; editBtn.hidden=true;
+  } else if(g.state===S.SETTLE){
+    if(g.settled){ startBtn.textContent='🔁 再来一局'; startBtn.disabled=false; startBtn.hidden=false; editBtn.hidden=false; }
+    else { startBtn.disabled=true; startBtn.hidden=false; editBtn.hidden=true; }
+  } else { startBtn.disabled=true; }
+  if(adminBtn) adminBtn.hidden = !(g.user && accounts[g.user] && accounts[g.user].admin);
+  if(logoutBtn) logoutBtn.hidden = !g.user;
+  if(info) info.textContent = `总押: ${tb}　余额: ${g.balance}`;
+}
+
+/* ===================== 状态切换 ===================== */
+function setState(s){
+  g.state = s;
+  authEl.classList.toggle('hidden', s!==S.AUTH);
+  adminEl.classList.toggle('hidden', s!==S.ADMIN);
+  const inGame = (s===S.LOBBY || s===S.SETTLE || s===S.SPINNING);
+  betbarEl.classList.toggle('hidden', !inGame);
+  if(inGame){ syncBetInputs(); renderBetCtrl(); }
+}
+
+/* ===================== 账号 ===================== */
+function doRegister(){
+  const u = document.getElementById('auUser').value.trim();
+  const p = document.getElementById('auPass').value;
+  if(u.length<3){ toast('用户名至少3位'); return; }
+  if(p.length<4){ toast('密码至少4位'); return; }
+  if(accounts[u]){ toast('用户名已存在'); return; }
+  accounts[u] = { pass:p, balance:cfg.startingBalance, admin:false };
+  LS.set('slot_accounts_v3', accounts); loginAs(u);
+}
+function doLogin(){
+  const u = document.getElementById('auUser').value.trim();
+  const p = document.getElementById('auPass').value;
+  if(!accounts[u] || accounts[u].pass!==p){ toast('账号或密码错误'); return; }
+  loginAs(u);
+}
+function doAdminLogin(){
+  const u = document.getElementById('auUser').value.trim();
+  const p = document.getElementById('auPass').value;
+  if(u==='admin' && p===cfg.adminPass){
+    if(!accounts['admin']) accounts['admin'] = { pass:cfg.adminPass, balance:0, admin:true };
+    LS.set('slot_accounts_v3', accounts); loginAs('admin');
+  } else { toast('管理员账号或密码错误'); }
+}
+function loginAs(u){
+  g.user = u; g.balance = accounts[u].balance; session = { user:u };
+  LS.set('slot_session_v3', session);
+  g.bets = LS.get('slot_lastbets_v3', EMOJIS.map(()=>0));
+  setState(S.LOBBY); playSound('click');
+}
+function doLogout(){
+  session = null; LS.set('slot_session_v3', null); g.user=null; setState(S.AUTH);
+}
+
+/* ===================== 游戏流程 ===================== */
+function startSpin(){
+  readBetsFromInputs();
+  const tb = totalBetOf(g.bets);
+  if(tb<=0){ toast('请先押注'); return; }
+  if(g.balance < tb){ toast('积分不足'); return; }
+  g.balance -= tb; LS.set('slot_session_v3', session);
+  const isJackpot = Math.random() < cfg.jackpotChance;
+  g.result = pickWinners(isJackpot);
+  g.spinStart = performance.now();
+  setState(S.SPINNING); playSound('spin');
+  if(g.result.centerHit){ setTimeout(()=>speak('开火车啦'), CFG.spinDurationMs*0.6); }
+}
+function enterSettle(){
+  setState(S.SETTLE);
+  g.litWinner = new Set(); g.centerLit=false; g.settled=false; g.revealIdx=0; g.revealTimer=0;
+  g.revealSeq = [...g.result.winners];
+  if(g.result.centerHit) g.revealSeq.push('C');
+  renderBetCtrl();
+}
+function spawnParticles(n, color){
+  const cx = CFG.rectCX, cy = CFG.rectCY;
+  for(let i=0;i<n;i++){
+    const a = Math.random()*7, sp = 2 + Math.random()*5;
+    g.particles.push({ x:cx, y:cy, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-2, life:1, color });
+  }
+}
+function update(dt){
+  if(g.state===S.SPINNING){
+    if(performance.now()-g.spinStart >= CFG.spinDurationMs) enterSettle();
+  } else if(g.state===S.SETTLE && !g.settled){
+    g.revealTimer += dt;
+    while(g.revealTimer >= REVEAL_INTERVAL && g.revealIdx < g.revealSeq.length){
+      g.revealTimer -= REVEAL_INTERVAL;
+      const x = g.revealSeq[g.revealIdx];
+      if(x==='C'){ g.centerLit=true; playSound('jackpot'); speak('开火车啦'); spawnParticles(46,'#ff7bd6'); }
+      else { g.litWinner.add(x); playSound('tick'); spawnParticles(6,'#ffd34d'); }
+      g.revealIdx++;
+    }
+    if(g.revealIdx >= g.revealSeq.length && !g.settled){
+      g.settled = true;
+      const pay = computePayout(g.result.winners, g.result.centerHit, g.bets);
+      g.balance += pay; g.lastPayout = pay;
+      if(g.user && accounts[g.user]) accounts[g.user].balance = g.balance;
+      LS.set('slot_accounts_v3', accounts); LS.set('slot_session_v3', session);
+      if(pay>0) playSound('win');
+      renderBetCtrl();
+      toast(pay>0 ? `🎉 中奖 +${pay}` : '💤 未中奖');
+    }
+  }
+  for(const p of g.particles){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.15; p.life-=0.02; }
+  g.particles = g.particles.filter(p=>p.life>0);
+}
+
+/* ===================== 绘制 ===================== */
+function draw(){
+  ctx.clearRect(0,0,CFG.canvasWidth,CFG.canvasHeight);
+  const bg = ctx.createLinearGradient(0,0,0,CFG.canvasHeight);
+  bg.addColorStop(0,'#0c1326'); bg.addColorStop(1,'#070b16');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,CFG.canvasWidth,CFG.canvasHeight);
+
+  ctx.strokeStyle = '#1d2a47'; ctx.lineWidth = 2;
+  ctx.strokeRect(CFG.rectCX-CFG.rectHW, CFG.rectCY-CFG.rectHH, CFG.rectHW*2, CFG.rectHH*2);
+
+  drawRing(); drawCenter();
+  if(g.state===S.SPINNING) drawTrain();
+  drawParticles(); drawHUD(); drawSettleInfo();
+}
+function drawRing(){
+  const pts = CFG.lightPts;
+  for(let i=0;i<cfg.lights.length;i++){
+    const p = pts[i]; const id = cfg.lights[i].iconId;
+    const isW = g.litWinner.has(i);
+    if(isW){ ctx.save(); ctx.shadowColor='#ffd34d'; ctx.shadowBlur=24; }
+    ctx.beginPath(); ctx.arc(p.x, p.y, CFG.lightR, 0, 7);
+    ctx.fillStyle = isW ? '#ffe27a' : '#1b2740'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = isW ? '#fff3b0' : '#33476b'; ctx.stroke();
+    if(isW) ctx.restore();
+    ctx.font = '20px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(EMOJIS[id].emoji, p.x, p.y-2);
+    ctx.font = 'bold 11px sans-serif'; ctx.fillStyle = isW ? '#3a2a00' : '#9fb0d8';
+    ctx.fillText('×'+iconMult(id), p.x, p.y + CFG.lightR + 8);
+  }
+}
+function drawCenter(){
+  const cx=CFG.rectCX, cy=CFG.rectCY, R=CFG.centerR;
+  if(g.centerLit){ ctx.save(); ctx.shadowColor='#ff5bd0'; ctx.shadowBlur=42; }
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7);
+  const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, R);
+  if(g.centerLit){ grad.addColorStop(0,'#ffd1f3'); grad.addColorStop(1,'#ff3db0'); }
+  else { grad.addColorStop(0,'#3a2150'); grad.addColorStop(1,'#1a1030'); }
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = g.centerLit ? '#fff' : '#5a3a7a'; ctx.stroke();
+  if(g.centerLit) ctx.restore();
+  ctx.font = '30px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('💡', cx, cy-8);
+  ctx.font = 'bold 13px sans-serif'; ctx.fillStyle = g.centerLit ? '#fff' : '#caa0e0';
+  ctx.fillText('大奖', cx, cy+22);
+}
+function drawTrain(){
+  const cx=CFG.rectCX, cy=CFG.rectCY, hw=CFG.rectHW, hh=CFG.rectHH, peri=CFG.rectPeri;
+  const t = Math.min(1, (performance.now()-g.spinStart)/CFG.spinDurationMs);
+  const turns = 3;
+  const headD = t*turns*peri;
+  const N = 10;
+  for(let k=N;k>=1;k--){
+    const tp = rectPointAt(Math.max(0, headD - k*16), cx, cy, hw, hh, peri);
+    ctx.beginPath(); ctx.arc(tp.x, tp.y, 8*(1-k/N)+4, 0, 7);
+    ctx.fillStyle = `rgba(255,180,60,${0.5*(1-k/N)})`; ctx.fill();
+  }
+  const hp = rectPointAt(headD, cx, cy, hw, hh, peri);
+  ctx.save(); ctx.shadowColor='#ffcf4d'; ctx.shadowBlur=20;
+  ctx.beginPath(); ctx.arc(hp.x, hp.y, 13, 0, 7); ctx.fillStyle='#fff2b0'; ctx.fill(); ctx.restore();
+  ctx.font = '22px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('🚂', hp.x, hp.y);
+}
+function drawParticles(){
+  for(const p of g.particles){
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fillStyle = p.color; ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawHUD(){
+  ctx.font = 'bold 22px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='top';
+  ctx.fillStyle = '#ffd34d'; ctx.fillText('🚂 水果火车老虎机', 24, 18);
+  ctx.font = '15px sans-serif'; ctx.fillStyle = '#cfe';
+  ctx.fillText('玩家: ' + (g.user||'-'), 24, 50);
+  ctx.textAlign = 'right';
+  ctx.fillText('积分: ' + g.balance, CFG.canvasWidth-24, 24);
+  if(g.user && accounts[g.user] && accounts[g.user].admin) ctx.fillText('管理员', CFG.canvasWidth-24, 48);
+}
+function drawSettleInfo(){
+  if(g.state!==S.SETTLE || !g.settled || !g.result) return;
+  ctx.textAlign='center';
+  ctx.font = 'bold 30px sans-serif'; ctx.fillStyle = g.lastPayout>0 ? '#7dffa0' : '#ff9a9a';
+  ctx.fillText(g.lastPayout>0 ? `🎉 中奖 +${g.lastPayout}` : '💤 未中奖', CFG.rectCX, CFG.settleY);
+  if(g.result.centerHit){
+    ctx.font = 'bold 22px sans-serif'; ctx.fillStyle = '#ff7bd6';
+    ctx.fillText('🌟 开火车大奖！', CFG.rectCX, CFG.settleY+34);
+  }
+}
+
+/* ===================== 管理员面板 ===================== */
+function openAdmin(){
+  g.prevState = g.state;
+  let rows = '';
+  cfg.lights.forEach((l,i)=>{
+    const opts = EMOJIS.map(e=>`<option value="${e.id}" ${e.id===l.iconId?'selected':''}>${e.emoji} ${e.name}</option>`).join('');
+    rows += `<div class="lrow"><span>灯${i+1}</span><select class="li" data-i="${i}">${opts}</select><input class="lp" data-i="${i}" type="number" min="0" step="0.1" value="${l.winProb}"><span class="lm">×${iconMult(l.iconId)}</span></div>`;
+  });
+  let mrows = '';
+  EMOJIS.forEach(e=>{ mrows += `<div class="lrow"><span>${e.emoji}</span><span>${e.name}</span><input class="im" data-id="${e.id}" type="number" min="1" value="${iconMult(e.id)}"><span></span></div>`; });
+  const guests = Object.keys(accounts).filter(u=>!accounts[u].admin);
+  let grows = '';
+  guests.forEach(u=>{ grows += `<div class="lrow"><span>${u}</span><input class="gb" data-u="${u}" type="number" value="${accounts[u].balance}"><span></span><span></span></div>`; });
+  adminEl.innerHTML = `<div class="panel" style="width:min(94%,660px)">
+    <h2>⚙️ 管理员面板</h2>
+    <div class="tabs">
+      <div class="tab active" data-t="lights">灯光(36)</div>
+      <div class="tab" data-t="mult">图标倍率</div>
+      <div class="tab" data-t="jack">大奖设置</div>
+      <div class="tab" data-t="users">玩家积分</div>
+    </div>
+    <div id="tabLights" class="admin-grid">${rows}</div>
+    <div id="tabMult" class="admin-grid hidden">${mrows}</div>
+    <div id="tabJack" class="hidden" style="padding:6px 0">
+      <div class="lrow"><span>开火车概率%</span><input id="jChance" type="number" step="0.1" value="${(cfg.jackpotChance*100).toFixed(2)}"><span></span><span></span></div>
+      <div class="lrow"><span>大奖倍率(×总押)</span><input id="jMult" type="number" step="0.5" value="${cfg.jackpotBonusMult}"><span></span><span></span></div>
+      <div class="lrow"><span>新玩家初始积分</span><input id="jStart" type="number" value="${cfg.startingBalance}"><span></span><span></span></div>
+      <div class="lrow"><span>管理员密码</span><input id="jAdmin" type="text" value="${cfg.adminPass}"><span></span><span></span></div>
+    </div>
+    <div id="tabUsers" class="admin-grid hidden">${grows || '<div class="hint">暂无普通玩家</div>'}</div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="adminSave">保存并关闭</button><button class="btn sec" id="adminCancel">取消</button></div>
+  </div>`;
+  adminEl.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+    adminEl.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const w = t.dataset.t;
+    adminEl.querySelector('#tabLights').classList.toggle('hidden', w!=='lights');
+    adminEl.querySelector('#tabMult').classList.toggle('hidden', w!=='mult');
+    adminEl.querySelector('#tabJack').classList.toggle('hidden', w!=='jack');
+    adminEl.querySelector('#tabUsers').classList.toggle('hidden', w!=='users');
+  });
+  adminEl.querySelectorAll('.li').forEach(sel=>{
+    sel.addEventListener('change', ()=>{
+      const id = +sel.value; const row = sel.closest('.lrow'); const lm = row && row.querySelector('.lm');
+      if(lm) lm.textContent = '×'+iconMult(id);
+    });
+  });
+  adminEl.querySelector('#adminSave').onclick = saveAdmin;
+  adminEl.querySelector('#adminCancel').onclick = ()=>setState(g.prevState||S.LOBBY);
+  setState(S.ADMIN);
+}
+function saveAdmin(){
+  adminEl.querySelectorAll('.li').forEach(s=>{ cfg.lights[+s.dataset.i].iconId = +s.value; });
+  adminEl.querySelectorAll('.lp').forEach(s=>{ cfg.lights[+s.dataset.i].winProb = Math.max(0, parseFloat(s.value)||0); });
+  adminEl.querySelectorAll('.im').forEach(s=>{ cfg.iconMult[+s.dataset.id] = Math.max(1, parseInt(s.value,10)||1); });
+  const jc = parseFloat(adminEl.querySelector('#jChance').value);
+  cfg.jackpotChance = Math.min(1, Math.max(0, (isFinite(jc)?jc:6)/100));
+  cfg.jackpotBonusMult = Math.max(0, parseFloat(adminEl.querySelector('#jMult').value)||5);
+  cfg.startingBalance = Math.max(0, parseInt(adminEl.querySelector('#jStart').value,10)||1000);
+  cfg.adminPass = adminEl.querySelector('#jAdmin').value || 'admin123';
+  adminEl.querySelectorAll('.gb').forEach(s=>{ accounts[s.dataset.u].balance = Math.max(0, parseInt(s.value,10)||0); });
+  LS.set('slot_cfg_v3', cfg); LS.set('slot_accounts_v3', accounts);
+  if(g.user && accounts[g.user]) g.balance = accounts[g.user].balance;
+  buildBetBar(); syncBetInputs();
+  toast('已保存'); setState(g.prevState||S.LOBBY);
+}
+
+/* ===================== 主循环 ===================== */
+function loop(t){
+  const dt = Math.min(50, t - (loop.last||t)); loop.last = t;
+  update(dt); draw();
+  requestAnimationFrame(loop);
+}
+
+/* ===================== 布局自适应（横/竖屏） ===================== */
+function isPortrait(){ return window.innerHeight > window.innerWidth; }
+function recomputeLayout(){
+  const portrait = isPortrait();
+  document.body.classList.toggle('portrait', portrait);
+  document.body.classList.toggle('landscape', !portrait);
+  if(portrait){
+    CFG.canvasWidth=720; CFG.canvasHeight=1280;
+    CFG.rectCX=360; CFG.rectCY=410; CFG.rectHW=300; CFG.rectHH=270; CFG.centerR=66; CFG.settleY=110;
+  } else {
+    CFG.canvasWidth=1280; CFG.canvasHeight=720;
+    CFG.rectCX=640; CFG.rectCY=300; CFG.rectHW=520; CFG.rectHH=190; CFG.centerR=62; CFG.settleY=92;
+  }
+  const rp = rectPoints(cfg.lights.length, CFG.rectCX, CFG.rectCY, CFG.rectHW, CFG.rectHH);
+  CFG.lightPts = rp.pts; CFG.rectPeri = rp.peri;
+  cv.width = CFG.canvasWidth; cv.height = CFG.canvasHeight;
+  betbarEl.classList.toggle('portrait', portrait);
+  betbarEl.classList.toggle('landscape', !portrait);
+  const bc = document.getElementById('betcells');
+  bc.classList.toggle('portrait', portrait);
+  bc.classList.toggle('landscape', !portrait);
+}
+
+/* ===================== 初始化 ===================== */
+function updateMuteBtn(){
+  const b = document.getElementById('muteBtn');
+  if(b) b.textContent = muted ? '🔇' : '🔊';
+}
+buildBetBar();
+document.getElementById('btnLogin').onclick = doLogin;
+document.getElementById('btnReg').onclick = doRegister;
+document.getElementById('btnAdmin').onclick = doAdminLogin;
+document.getElementById('startBtn').onclick = ()=>{ playSound('click'); startSpin(); };
+document.getElementById('editBtn').onclick = ()=>setState(S.LOBBY);
+document.getElementById('adminBtn').onclick = ()=>{ playSound('click'); openAdmin(); };
+document.getElementById('logoutBtn').onclick = doLogout;
+document.getElementById('muteBtn').onclick = ()=>{ muted = !muted; LS.set('slot_muted_v3', muted); updateMuteBtn(); };
+updateMuteBtn();
+
+if(session && accounts[session.user]){
+  g.user = session.user; g.balance = accounts[session.user].balance;
+  g.bets = LS.get('slot_lastbets_v3', EMOJIS.map(()=>0));
+  setState(S.LOBBY);
+} else {
+  setState(S.AUTH);
+}
+recomputeLayout();
+window.addEventListener('resize', recomputeLayout);
+requestAnimationFrame(loop);
+
+/* 无头验证导出 */
+globalThis.__test = {
+  pickWinners, computePayout, totalBetOf, pickNWeighted, weightedIndex,
+  getCfg:()=>cfg, getCFG:()=>CFG, EMOJIS, S, defaultLights,
+  canStartNow: ()=> (totalBetOf(g.bets)>0 && g.balance>=totalBetOf(g.bets) && !!g.user),
+  setBet:(i,v)=>{ g.bets[i]=v; }, setUser:(u)=>{ g.user=u; }, setBalance:(b)=>{ g.balance=b; },
+  isMuted:()=>muted, toggleMute:()=>{ muted=!muted; return muted; }
+};
+</script>
+</body>
+</html>
